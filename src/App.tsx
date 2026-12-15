@@ -216,6 +216,16 @@ export default function App() {
 
             <button
               type="button"
+              onClick={handleSimulateMove}
+              title="Generate simulated market move for testing"
+              aria-label="Simulate market move"
+              className="inline-flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Shuffle className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
               className="inline-flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -359,15 +369,6 @@ export default function App() {
                 className="h-9 w-full border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-400"
               />
             </div>
-
-            <button
-              type="button"
-              onClick={handleSimulateMove}
-              title="Generate simulated market move for testing"
-              className="inline-flex h-9 items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
 
             {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
               <button
