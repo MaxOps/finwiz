@@ -385,7 +385,7 @@ export default function App() {
 
         {/* Main 12-Column Map + Inspector Grid */}
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-8 xl:col-span-9">
+          <div className="lg:col-span-9">
             <FuturesMapCanvas
               contracts={filteredContracts}
               layout={layout}
@@ -414,7 +414,7 @@ export default function App() {
             </div>
           </div>
 
-          <div id="asset-classes" className="lg:col-span-4 xl:col-span-3">
+          <div id="asset-classes" className="lg:col-span-3">
             <CategorySidebar
               categories={categorySummaries}
               activeCategory={activeCategory}
