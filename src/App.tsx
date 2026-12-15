@@ -367,7 +367,6 @@ export default function App() {
               className="inline-flex h-9 items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-              Simulate
             </button>
 
             {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
