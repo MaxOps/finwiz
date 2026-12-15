@@ -300,9 +300,10 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                   height={h}
                   rx={3}
                   fill={HEATMAP_COLOR_SCALE(contract.change)}
-                  stroke={isSelected ? '#ffffff' : 'transparent'}
-                  strokeWidth={isSelected ? 2 : 0}
-                  className="transition-[filter] duration-150 hover:brightness-110"
+                  strokeWidth={isSelected ? 2.5 : 0}
+                  className={`transition-[filter] duration-150 hover:brightness-110 ${
+                    isSelected ? 'stroke-slate-950 dark:stroke-white' : 'stroke-transparent'
+                  }`}
                 />
                 {showLabel && (
                   <text
@@ -477,9 +478,12 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                       <circle
                         r={node.r}
                         fill={HEATMAP_COLOR_SCALE(contract.change)}
-                        stroke={isSelected ? '#ffffff' : 'rgba(15,23,42,0.18)'}
                         strokeWidth={(isSelected ? 2.5 : 1) / packTransform.k}
-                        className="transition-[filter] duration-150 hover:brightness-110"
+                        className={`transition-[filter] duration-150 hover:brightness-110 ${
+                          isSelected
+                            ? 'stroke-slate-950 dark:stroke-white'
+                            : 'stroke-slate-900/20 dark:stroke-white/20'
+                        }`}
                       />
                       {screenRadius > 18 && (
                         <>
@@ -578,8 +582,12 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                   <circle
                     r={isLeaf ? (isSelected ? 6.5 : 5) : 4}
                     fill={isLeaf && contract ? HEATMAP_COLOR_SCALE(contract.change) : '#64748b'}
-                    className="stroke-white dark:stroke-slate-900"
-                    strokeWidth={1.5}
+                    className={
+                      isSelected
+                        ? 'stroke-slate-950 dark:stroke-white'
+                        : 'stroke-white dark:stroke-slate-900'
+                    }
+                    strokeWidth={isSelected ? 2 : 1.5}
                   />
                   <text
                     dy="0.32em"
