@@ -320,42 +320,55 @@ export default function App() {
         </section>
 
         {/* Interactive Controls Toolbar */}
-        <section className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          {/* Segmented Layout Switcher */}
-          <div
-            role="group"
-            aria-label="Visualization layout"
-            className="inline-flex border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
-          >
-            {(
-              [
-                {id: 'treemap', label: 'Treemap'},
-                {id: 'pack', label: 'Circle Pack'},
-                {id: 'dendrogram', label: 'Dendrogram'},
-              ] as const
-            ).map((opt) => {
-              const active = layout === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setLayout(opt.id)}
-                  className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-                      : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+        <section className="mb-4 grid grid-cols-1 items-center gap-3 lg:grid-cols-12 lg:gap-5">
+          {/* Segmented Layout Switcher & Reset */}
+          <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-9">
+            <div
+              role="group"
+              aria-label="Visualization layout"
+              className="inline-flex h-[38px] items-center border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
+            >
+              {(
+                [
+                  {id: 'treemap', label: 'Treemap'},
+                  {id: 'pack', label: 'Circle Pack'},
+                  {id: 'dendrogram', label: 'Dendrogram'},
+                ] as const
+              ).map((opt) => {
+                const active = layout === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setLayout(opt.id)}
+                    className={`inline-flex h-full items-center px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
+                        : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="inline-flex h-[38px] items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
+              </button>
+            )}
           </div>
 
-          {/* Search & Actions */}
-          <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-initial">
-            <div className="relative min-w-[200px] flex-1 sm:w-64 sm:flex-initial">
+          {/* Search Field aligned to Contract Inspector (col-span-3) */}
+          <div className="lg:col-span-3">
+            <div className="relative w-full">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
@@ -366,20 +379,9 @@ export default function App() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search contract or symbol…"
                 aria-label="Search futures contracts"
-                className="h-9 w-full border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-400"
+                className="h-[38px] w-full border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-400"
               />
             </div>
-
-            {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
-              <button
-                type="button"
-                onClick={handleResetAll}
-                className="inline-flex h-9 items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset
-              </button>
-            )}
           </div>
         </section>
 
