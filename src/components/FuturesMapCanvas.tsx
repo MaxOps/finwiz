@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import * as d3 from 'd3';
+import {Minus, Plus, RotateCcw} from 'lucide-react';
 import {formatChange, HEATMAP_COLOR_SCALE, type FuturesContract} from '../data/futures';
 
 export type MapLayoutMode = 'treemap' | 'pack' | 'dendrogram';
@@ -24,6 +25,9 @@ interface TooltipState {
   y: number;
 }
 
+const PACK_MIN_ZOOM = 0.65;
+const PACK_MAX_ZOOM = 8;
+
 export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
   contracts,
   layout,
@@ -31,6 +35,9 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
   onSelectContract,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const packSvgRef = useRef<SVGSVGElement | null>(null);
+  const packZoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  const [packTransform, setPackTransform] = useState<d3.ZoomTransform>(() => d3.zoomIdentity);
   const [size, setSize] = useState<{width: number; height: number}>({width: 960, height: 520});
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
@@ -99,6 +106,80 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
       .size([size.width - 8, size.height - 8])
       .padding(4)(root);
   }, [hierarchyData, layout, size.width, size.height, contracts.length]);
+
+  useEffect(() => {
+    if (layout !== 'pack') {
+      packZoomRef.current = null;
+      return;
+    }
+    const svgEl = packSvgRef.current;
+    if (!svgEl) return;
+
+    const zoomBehavior = d3
+      .zoom<SVGSVGElement, unknown>()
+      .scaleExtent([PACK_MIN_ZOOM, PACK_MAX_ZOOM])
+      .translateExtent([
+        [-size.width * 0.5, -size.height * 0.5],
+        [size.width * 1.5, size.height * 1.5],
+      ])
+      .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
+        setPackTransform(event.transform);
+        setTooltip(null);
+      });
+
+    const selection = d3.select(svgEl);
+    selection.call(zoomBehavior);
+    selection.call(zoomBehavior.transform, d3.zoomIdentity);
+    packZoomRef.current = zoomBehavior;
+    setPackTransform(d3.zoomIdentity);
+
+    return () => {
+      selection.on('.zoom', null);
+    };
+  }, [layout, size.width, size.height, contracts.length]);
+
+  const handlePackZoomBy = (factor: number) => {
+    const svgEl = packSvgRef.current;
+    const zoomBehavior = packZoomRef.current;
+    if (!svgEl || !zoomBehavior) return;
+    d3.select(svgEl)
+      .transition()
+      .duration(180)
+      .call(zoomBehavior.scaleBy, factor, [size.width / 2, size.height / 2]);
+  };
+
+  const handlePackZoomReset = () => {
+    const svgEl = packSvgRef.current;
+    const zoomBehavior = packZoomRef.current;
+    if (!svgEl || !zoomBehavior) return;
+    d3.select(svgEl)
+      .transition()
+      .duration(220)
+      .call(zoomBehavior.transform, d3.zoomIdentity);
+  };
+
+  const handlePackFocusNode = (nodeX: number, nodeY: number, nodeR: number) => {
+    const svgEl = packSvgRef.current;
+    const zoomBehavior = packZoomRef.current;
+    if (!svgEl || !zoomBehavior) return;
+
+    const diameter = Math.max(1, nodeR * 2.25);
+    const targetScale = Math.max(
+      PACK_MIN_ZOOM,
+      Math.min(PACK_MAX_ZOOM, Math.min(size.width, size.height) / diameter),
+    );
+    const cx = nodeX + 4;
+    const cy = nodeY + 4;
+    const nextTransform = d3.zoomIdentity
+      .translate(size.width / 2, size.height / 2)
+      .scale(targetScale)
+      .translate(-cx, -cy);
+
+    d3.select(svgEl)
+      .transition()
+      .duration(280)
+      .call(zoomBehavior.transform, nextTransform);
+  };
 
   const dendrogramLayout = useMemo(() => {
     if (layout !== 'dendrogram' || contracts.length === 0) return null;
@@ -262,100 +343,185 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
       )}
 
       {layout === 'pack' && packLayout && (
-        <svg
-          width={size.width}
-          height={size.height}
-          viewBox={`0 0 ${size.width} ${size.height}`}
-          className="block w-full select-none"
-          role="img"
-          aria-label="Futures circle pack visualization sized by relative weight"
-        >
-          {packLayout
-            .descendants()
-            .slice(1)
-            .map((node, idx) => {
-              const contract = node.data.contract;
-              const isLeaf = !node.children && Boolean(contract);
-              const isSelected = isLeaf && contract && selectedSymbol === contract.symbol;
-
-              if (!isLeaf || !contract) {
-                return (
-                  <g key={`group-${node.data.name}-${idx}`} transform={`translate(${node.x + 4},${node.y + 4})`}>
-                    <circle
-                      r={node.r}
-                      fill="transparent"
-                      className="stroke-slate-300 dark:stroke-slate-700"
-                      strokeWidth={1.25}
-                      strokeDasharray="3 3"
-                    />
-                  </g>
-                );
+        <div className="relative">
+          {/* Circle Pack Zoom Controls */}
+          <div
+            role="group"
+            aria-label="Circle pack zoom controls"
+            className="absolute top-2 right-2 z-10 inline-flex items-center border border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95"
+          >
+            <button
+              type="button"
+              onClick={() => handlePackZoomBy(1 / 1.35)}
+              disabled={packTransform.k <= PACK_MIN_ZOOM + 0.02}
+              aria-label="Zoom out circle pack"
+              title="Zoom out"
+              className="inline-flex h-8 w-8 items-center justify-center text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <span
+              className="font-mono-num border-x border-slate-200 px-2 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+              aria-live="polite"
+            >
+              {Math.round(packTransform.k * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => handlePackZoomBy(1.35)}
+              disabled={packTransform.k >= PACK_MAX_ZOOM - 0.05}
+              aria-label="Zoom in circle pack"
+              title="Zoom in"
+              className="inline-flex h-8 w-8 items-center justify-center text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={handlePackZoomReset}
+              disabled={
+                Math.abs(packTransform.k - 1) < 0.02 &&
+                Math.abs(packTransform.x) < 1 &&
+                Math.abs(packTransform.y) < 1
               }
+              aria-label="Reset circle pack zoom"
+              title="Reset zoom"
+              className="inline-flex h-8 w-8 items-center justify-center border-l border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
 
-              return (
-                <g
-                  key={contract.symbol}
-                  transform={`translate(${node.x + 4},${node.y + 4})`}
-                  className="cursor-pointer focus:outline-none"
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${contract.name} (${contract.symbol}), ${formatChange(contract.change)}`}
-                  onClick={() => onSelectContract(contract)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectContract(contract);
-                    }
-                  }}
-                  onMouseMove={(e) => handleMoveTooltip(contract, e)}
-                  onMouseLeave={() => setTooltip(null)}
-                  onFocus={(e) => handleMoveTooltip(contract, e)}
-                  onBlur={() => setTooltip(null)}
-                >
-                  <circle
-                    r={node.r}
-                    fill={HEATMAP_COLOR_SCALE(contract.change)}
-                    stroke={isSelected ? '#ffffff' : 'rgba(15,23,42,0.18)'}
-                    strokeWidth={isSelected ? 2.5 : 1}
-                    className="transition-[filter] duration-150 hover:brightness-110"
-                  />
-                  {node.r > 18 && (
-                    <>
-                      <text
-                        textAnchor="middle"
-                        dy={node.r > 30 ? '-0.15em' : '0.35em'}
-                        fill="#ffffff"
-                        fontWeight={600}
-                        style={{
-                          fontSize: `${Math.min(13, Math.max(9, node.r / 3.2))}px`,
-                          pointerEvents: 'none',
-                          textShadow: '0 1px 2px rgba(0,0,0,0.45)',
+          <svg
+            ref={packSvgRef}
+            width={size.width}
+            height={size.height}
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            className="block w-full cursor-grab touch-none select-none active:cursor-grabbing"
+            role="img"
+            aria-label="Futures circle pack visualization sized by relative weight. Scroll or use zoom buttons to zoom, drag to pan."
+          >
+            <g transform={packTransform.toString()}>
+              {packLayout
+                .descendants()
+                .slice(1)
+                .map((node, idx) => {
+                  const contract = node.data.contract;
+                  const isLeaf = !node.children && Boolean(contract);
+                  const isSelected = isLeaf && contract && selectedSymbol === contract.symbol;
+                  const screenRadius = node.r * packTransform.k;
+
+                  if (!isLeaf || !contract) {
+                    return (
+                      <g
+                        key={`group-${node.data.name}-${idx}`}
+                        transform={`translate(${node.x + 4},${node.y + 4})`}
+                        className="cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePackFocusNode(node.x, node.y, node.r);
                         }}
                       >
-                        {contract.symbol}
-                      </text>
-                      {node.r > 30 && (
-                        <text
-                          textAnchor="middle"
-                          dy="1.15em"
-                          fill="#ffffff"
-                          className="tabular-nums"
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: `${Math.min(10.5, Math.max(8, node.r / 4))}px`,
-                            pointerEvents: 'none',
-                            textShadow: '0 1px 2px rgba(0,0,0,0.45)',
-                          }}
-                        >
-                          {formatChange(contract.change)}
-                        </text>
+                        <circle
+                          r={node.r}
+                          fill="transparent"
+                          className="stroke-slate-300 transition-colors hover:stroke-slate-500 dark:stroke-slate-700 dark:hover:stroke-slate-500"
+                          strokeWidth={1.25 / packTransform.k}
+                          strokeDasharray={`${3 / packTransform.k} ${3 / packTransform.k}`}
+                        />
+                        {screenRadius > 42 && (
+                          <text
+                            y={-node.r + 12 / packTransform.k}
+                            textAnchor="middle"
+                            className="fill-slate-500 font-semibold tracking-wider uppercase dark:fill-slate-400"
+                            style={{
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: `${Math.min(11, 10 / packTransform.k)}px`,
+                              pointerEvents: 'none',
+                            }}
+                          >
+                            {node.data.name}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  }
+
+                  return (
+                    <g
+                      key={contract.symbol}
+                      transform={`translate(${node.x + 4},${node.y + 4})`}
+                      className="cursor-pointer focus:outline-none"
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${contract.name} (${contract.symbol}), ${formatChange(contract.change)}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectContract(contract);
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        handlePackFocusNode(node.x, node.y, node.r);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectContract(contract);
+                        }
+                      }}
+                      onMouseMove={(e) => handleMoveTooltip(contract, e)}
+                      onMouseLeave={() => setTooltip(null)}
+                      onFocus={(e) => handleMoveTooltip(contract, e)}
+                      onBlur={() => setTooltip(null)}
+                    >
+                      <circle
+                        r={node.r}
+                        fill={HEATMAP_COLOR_SCALE(contract.change)}
+                        stroke={isSelected ? '#ffffff' : 'rgba(15,23,42,0.18)'}
+                        strokeWidth={(isSelected ? 2.5 : 1) / packTransform.k}
+                        className="transition-[filter] duration-150 hover:brightness-110"
+                      />
+                      {screenRadius > 18 && (
+                        <>
+                          <text
+                            textAnchor="middle"
+                            dy={screenRadius > 30 ? '-0.15em' : '0.35em'}
+                            fill="#ffffff"
+                            fontWeight={600}
+                            style={{
+                              fontSize: `${Math.min(14 / packTransform.k, Math.max(9 / packTransform.k, node.r / 3.2))}px`,
+                              pointerEvents: 'none',
+                              textShadow: '0 1px 2px rgba(0,0,0,0.45)',
+                            }}
+                          >
+                            {screenRadius > 48 && contract.name.length <= 16
+                              ? contract.name
+                              : contract.symbol}
+                          </text>
+                          {screenRadius > 30 && (
+                            <text
+                              textAnchor="middle"
+                              dy="1.15em"
+                              fill="#ffffff"
+                              className="tabular-nums"
+                              style={{
+                                fontFamily: 'var(--font-mono)',
+                                fontSize: `${Math.min(11 / packTransform.k, Math.max(8 / packTransform.k, node.r / 4))}px`,
+                                pointerEvents: 'none',
+                                textShadow: '0 1px 2px rgba(0,0,0,0.45)',
+                              }}
+                            >
+                              {formatChange(contract.change)}
+                            </text>
+                          )}
+                        </>
                       )}
-                    </>
-                  )}
-                </g>
-              );
-            })}
-        </svg>
+                    </g>
+                  );
+                })}
+            </g>
+          </svg>
+        </div>
       )}
 
       {layout === 'dendrogram' && dendrogramLayout && (
