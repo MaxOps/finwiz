@@ -1,0 +1,6 @@
+{
+  "name": "FinWIZ — Global Futures Market Map",
+  "description": "Interactive futures performance treemap, circle pack, dendrogram, and live contract explorer across global asset classes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,447 @@
+import {useCallback, useEffect, useMemo, useState} from 'react';
+import {Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun} from 'lucide-react';
+import * as d3 from 'd3';
+import {CategorySidebar} from './components/CategorySidebar';
+import {ContractsTable} from './components/ContractsTable';
+import {FuturesMapCanvas, type MapLayoutMode} from './components/FuturesMapCanvas';
+import {
+  flattenFutures,
+  formatChange,
+  INITIAL_FUTURES_CATEGORIES,
+  type FuturesContract,
+} from './data/futures';
+import {fetchAllFuturesQuotes} from './services/yahooQuotes';
+
+const THEME_STORAGE_KEY = 'finwiz.theme.v1';
+const AUTO_REFRESH_MS = 5 * 60 * 1000;
+
+export default function App() {
+  const [contracts, setContracts] = useState<FuturesContract[]>(() => flattenFutures());
+  const [layout, setLayout] = useState<MapLayoutMode>('treemap');
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>('ES');
+
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [quoteSource, setQuoteSource] = useState<'loading' | 'live' | 'fallback' | 'simulated'>('loading');
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [failedCount, setFailedCount] = useState<number>(0);
+
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
+  );
+
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    document.documentElement.classList.toggle('dark', next);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
+    } catch {
+      // Ignore storage failures
+    }
+  };
+
+  const loadLiveQuotes = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const base = flattenFutures();
+      const res = await fetchAllFuturesQuotes(base);
+      if (res.successCount > 0) {
+        setContracts((prev) =>
+          prev.map((item) => ({
+            ...item,
+            change:
+              res.changes[item.symbol] !== undefined ? res.changes[item.symbol] : item.change,
+            price: res.prices[item.symbol] !== undefined ? res.prices[item.symbol] : item.price,
+          })),
+        );
+        setLastUpdatedAt(res.asOf ?? Date.now());
+        setFailedCount(res.failedSymbols.length);
+        setQuoteSource('live');
+      } else {
+        setQuoteSource('fallback');
+        setFailedCount(base.length);
+      }
+    } catch {
+      setQuoteSource('fallback');
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLiveQuotes();
+    const timer = window.setInterval(() => {
+      void loadLiveQuotes();
+    }, AUTO_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [loadLiveQuotes]);
+
+  const handleSimulateMove = () => {
+    setContracts((prev) =>
+      prev.map((item) => ({
+        ...item,
+        change: Number(((Math.random() - 0.46) * 6).toFixed(2)),
+      })),
+    );
+    setQuoteSource('simulated');
+    setLastUpdatedAt(Date.now());
+  };
+
+  const handleResetFilters = () => {
+    setActiveCategory('All');
+    setSearchQuery('');
+  };
+
+  const handleResetAll = () => {
+    handleResetFilters();
+    setContracts(flattenFutures());
+    void loadLiveQuotes();
+  };
+
+  const filteredContracts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return contracts.filter((c) => {
+      const matchesCat = activeCategory === 'All' || c.category === activeCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.symbol.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q)
+      );
+    });
+  }, [contracts, activeCategory, searchQuery]);
+
+  const breadth = useMemo(() => {
+    const up = filteredContracts.filter((c) => c.change > 0).length;
+    const down = filteredContracts.filter((c) => c.change < 0).length;
+    const flat = filteredContracts.length - up - down;
+    const avg = filteredContracts.length ? (d3.mean(filteredContracts, (c) => c.change) ?? 0) : 0;
+    const totalWeight = d3.sum(filteredContracts, (c) => c.value);
+    return {up, down, flat, avg, totalWeight};
+  }, [filteredContracts]);
+
+  const categorySummaries = useMemo(() => {
+    const allMean = d3.mean(contracts, (c) => c.change) ?? 0;
+    const list = [
+      {
+        name: 'All',
+        count: contracts.length,
+        meanChange: allMean,
+      },
+      ...INITIAL_FUTURES_CATEGORIES.map((cat) => {
+        const items = contracts.filter((c) => c.category === cat.name);
+        return {
+          name: cat.name,
+          count: items.length,
+          meanChange: d3.mean(items, (c) => c.change) ?? 0,
+        };
+      }),
+    ];
+    return list;
+  }, [contracts]);
+
+  const selectedContract = useMemo(() => {
+    if (!selectedSymbol) return null;
+    return contracts.find((c) => c.symbol === selectedSymbol) ?? null;
+  }, [contracts, selectedSymbol]);
+
+  const statusLine = useMemo(() => {
+    if (quoteSource === 'loading') return 'Connecting to Yahoo Finance quotes…';
+    if (quoteSource === 'simulated') {
+      return `Simulated session · updated ${
+        lastUpdatedAt ? new Date(lastUpdatedAt).toLocaleTimeString() : 'just now'
+      }`;
+    }
+    if (quoteSource === 'fallback') {
+      return 'Showing reference baseline quotes · Yahoo Finance unreachable';
+    }
+    const stamp = lastUpdatedAt ? new Date(lastUpdatedAt).toLocaleTimeString() : '';
+    const partial =
+      failedCount > 0 ? ` · ${failedCount} symbols on reference values` : '';
+    return `Yahoo Finance daily change · updated ${stamp}${partial}`;
+  }, [quoteSource, lastUpdatedAt, failedCount]);
+
+  return (
+    <div className="min-h-screen bg-[#f6f7f9] text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100">
+      {/* Top Navigation Bar (3-zone contract) */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+          <a
+            href="#market-map"
+            className="text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 dark:text-white"
+          >
+            FinWIZ
+          </a>
+
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex dark:text-slate-400"
+          >
+            <a
+              href="#market-map"
+              className="transition-colors hover:text-slate-950 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 dark:hover:text-white"
+            >
+              Market Map
+            </a>
+            <a
+              href="#asset-classes"
+              className="transition-colors hover:text-slate-950 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 dark:hover:text-white"
+            >
+              Asset Classes
+            </a>
+            <a
+              href="#contracts-table"
+              className="transition-colors hover:text-slate-950 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 dark:hover:text-white"
+            >
+              Contracts Ledger
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void loadLiveQuotes()}
+              disabled={isRefreshing}
+              className="inline-flex h-9 items-center gap-2 bg-slate-900 px-3.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60 whitespace-nowrap shrink-0 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-slate-200"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              {isRefreshing ? 'Refreshing' : 'Refresh Quotes'}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+        {/* Page Heading + Unboxed Metadata */}
+        <section id="market-map" className="mb-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+                Global Futures Market Map
+              </h1>
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+                <span>56 contracts</span>
+                <span aria-hidden="true" className="mx-1.5">·</span>
+                <span>7 asset classes</span>
+                <span aria-hidden="true" className="mx-1.5">·</span>
+                <span className="font-mono-num">{statusLine}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* 4-Column Market Breadth Strip */}
+          <div
+            aria-label="Market breadth summary"
+            className="mt-5 grid grid-cols-2 border border-slate-200 bg-white sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="border-r border-b border-slate-200 p-4 sm:border-b-0 dark:border-slate-800">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Advancing</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono-num text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
+                  {breadth.up}
+                </span>
+                <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
+                  {filteredContracts.length
+                    ? `${Math.round((breadth.up / filteredContracts.length) * 100)}%`
+                    : '0%'}
+                </span>
+              </div>
+            </div>
+
+            <div className="border-b border-slate-200 p-4 sm:border-r sm:border-b-0 dark:border-slate-800">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Declining</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono-num text-2xl font-semibold text-rose-700 dark:text-rose-400">
+                  {breadth.down}
+                </span>
+                <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
+                  {filteredContracts.length
+                    ? `${Math.round((breadth.down / filteredContracts.length) * 100)}%`
+                    : '0%'}
+                </span>
+              </div>
+            </div>
+
+            <div className="border-r border-slate-200 p-4 dark:border-slate-800">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Unchanged</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono-num text-2xl font-semibold text-slate-800 dark:text-slate-200">
+                  {breadth.flat}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Flat</span>
+              </div>
+            </div>
+
+            <div className="p-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Average Move</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span
+                  className={`font-mono-num text-2xl font-semibold ${
+                    breadth.avg > 0
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : breadth.avg < 0
+                        ? 'text-rose-700 dark:text-rose-400'
+                        : 'text-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  {formatChange(breadth.avg)}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {activeCategory === 'All' ? 'All classes' : activeCategory}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive Controls Toolbar */}
+        <section className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          {/* Segmented Layout Switcher */}
+          <div
+            role="group"
+            aria-label="Visualization layout"
+            className="inline-flex border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
+          >
+            {(
+              [
+                {id: 'treemap', label: 'Treemap'},
+                {id: 'pack', label: 'Circle Pack'},
+                {id: 'dendrogram', label: 'Dendrogram'},
+              ] as const
+            ).map((opt) => {
+              const active = layout === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setLayout(opt.id)}
+                  className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
+                      : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search & Actions */}
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-initial">
+            <div className="relative min-w-[200px] flex-1 sm:w-64 sm:flex-initial">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search contract or symbol…"
+                aria-label="Search futures contracts"
+                className="h-9 w-full border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-400"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSimulateMove}
+              title="Generate simulated market move for testing"
+              className="inline-flex h-9 items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+              Simulate
+            </button>
+
+            {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="inline-flex h-9 items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Main 12-Column Map + Inspector Grid */}
+        <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-8 xl:col-span-9">
+            <FuturesMapCanvas
+              contracts={filteredContracts}
+              layout={layout}
+              selectedSymbol={selectedSymbol}
+              onSelectContract={(c) => setSelectedSymbol(c.symbol)}
+            />
+
+            {/* Diverging Color Scale Legend */}
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-slate-700 dark:text-slate-300">1-Day Change</span>
+                <div className="flex items-center gap-0.5" aria-hidden="true">
+                  <span className="h-2.5 w-5 bg-[#8c1d18]" />
+                  <span className="h-2.5 w-5 bg-[#b92b27]" />
+                  <span className="h-2.5 w-5 bg-[#c9564e]" />
+                  <span className="h-2.5 w-5 bg-[#475569]" />
+                  <span className="h-2.5 w-5 bg-[#3f7d58]" />
+                  <span className="h-2.5 w-5 bg-[#256c44]" />
+                  <span className="h-2.5 w-5 bg-[#14532d]" />
+                </div>
+                <span className="font-mono-num">−3.0% to +3.0%</span>
+              </div>
+              <span className="font-mono-num">
+                Tile area sized by relative notional open interest
+              </span>
+            </div>
+          </div>
+
+          <div id="asset-classes" className="lg:col-span-4 xl:col-span-3">
+            <CategorySidebar
+              categories={categorySummaries}
+              activeCategory={activeCategory}
+              onSelectCategory={setActiveCategory}
+              selectedContract={selectedContract}
+              totalWeight={breadth.totalWeight}
+            />
+          </div>
+        </section>
+
+        {/* Full-Width Searchable & Sortable Contracts Table */}
+        <div className="mt-8">
+          <ContractsTable
+            contracts={filteredContracts}
+            selectedSymbol={selectedSymbol}
+            onSelectContract={(c) => setSelectedSymbol(c.symbol)}
+            onResetFilters={handleResetFilters}
+          />
+        </div>
+      </main>
+
+      <footer className="mt-10 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-slate-500 sm:px-6 lg:px-8 dark:text-slate-400">
+          <span>FinWIZ Global Futures Map</span>
+          <span>Relative weights are illustrative · Market quotes sourced via Yahoo Finance</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
