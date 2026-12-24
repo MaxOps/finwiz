@@ -300,9 +300,9 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                   height={h}
                   rx={3}
                   fill={HEATMAP_COLOR_SCALE(contract.change)}
-                  strokeWidth={isSelected ? 2.5 : 0}
-                  className={`transition-[filter] duration-150 hover:brightness-110 ${
-                    isSelected ? 'stroke-slate-950 dark:stroke-white' : 'stroke-transparent'
+                  strokeWidth={0}
+                  className={`transition-all duration-150 hover:brightness-110 ${
+                    isSelected ? 'opacity-100 drop-shadow-[0_0_3px_rgba(0,0,0,0.5)]' : 'opacity-80 hover:opacity-100'
                   }`}
                 />
                 {showLabel && (
@@ -314,7 +314,6 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                     style={{
                       fontSize: `${fs}px`,
                       pointerEvents: 'none',
-                      textShadow: '0 1px 2px rgba(0,0,0,0.45)',
                     }}
                   >
                     {label}
@@ -331,7 +330,6 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                       fontSize: `${Math.max(9.5, fs * 0.64)}px`,
                       fontWeight: 500,
                       pointerEvents: 'none',
-                      textShadow: '0 1px 2px rgba(0,0,0,0.5)',
                     }}
                   >
                     {pct}
@@ -495,7 +493,6 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                             style={{
                               fontSize: `${Math.min(14 / packTransform.k, Math.max(9 / packTransform.k, node.r / 3.2))}px`,
                               pointerEvents: 'none',
-                              textShadow: '0 1px 2px rgba(0,0,0,0.45)',
                             }}
                           >
                             {screenRadius > 48 && contract.name.length <= 16
