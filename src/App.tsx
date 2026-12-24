@@ -238,7 +238,7 @@ export default function App() {
 
       <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         {/* Page Heading + Unboxed Metadata */}
-        <section id="market-map" className="mb-6">
+        <section id="market-map" className="mb-5">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
@@ -253,81 +253,82 @@ export default function App() {
               </p>
             </div>
           </div>
-
-          {/* 4-Column Market Breadth Strip */}
-          <div
-            aria-label="Market breadth summary"
-            className="mt-5 grid grid-cols-2 border border-slate-200 bg-white sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <div className="border-r border-b border-slate-200 p-3 sm:border-b-0 dark:border-slate-800">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Advancing</div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono-num text-xl font-medium">
-                  {breadth.up}
-                </span>
-                <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
-                  {filteredContracts.length
-                    ? `${Math.round((breadth.up / filteredContracts.length) * 100)}%`
-                    : '0%'}
-                </span>
-              </div>
-            </div>
-
-            <div className="border-b border-slate-200 p-3 sm:border-r sm:border-b-0 dark:border-slate-800">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Declining</div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono-num text-xl font-semibold text-rose-700 dark:text-rose-400">
-                  {breadth.down}
-                </span>
-                <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
-                  {filteredContracts.length
-                    ? `${Math.round((breadth.down / filteredContracts.length) * 100)}%`
-                    : '0%'}
-                </span>
-              </div>
-            </div>
-
-            <div className="border-r border-slate-200 p-3 dark:border-slate-800">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Unchanged</div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono-num text-xl font-semibold text-slate-800 dark:text-slate-200">
-                  {breadth.flat}
-                </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">Flat</span>
-              </div>
-            </div>
-
-            <div className="p-3">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Average Move</div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span
-                  className={`font-mono-num text-xl font-semibold ${
-                    breadth.avg > 0
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : breadth.avg < 0
-                        ? 'text-rose-700 dark:text-rose-400'
-                        : 'text-slate-800 dark:text-slate-200'
-                  }`}
-                >
-                  {formatChange(breadth.avg)}
-                </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {activeCategory === 'All' ? 'All classes' : activeCategory}
-                </span>
-              </div>
-            </div>
-          </div>
         </section>
 
-        {/* Main 12-Column Map + Inspector Grid */}
+        {/* Main 12-Column Breadth + Map + Inspector Grid */}
         <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-9">
-            <FuturesMapCanvas
-              contracts={filteredContracts}
-              layout={layout}
-              selectedSymbol={selectedSymbol}
-              onSelectContract={(c) => setSelectedSymbol(c.symbol)}
-            />
+          <div className="flex flex-col gap-5 lg:col-span-9">
+            {/* 4-Column Market Breadth Strip */}
+            <div
+              aria-label="Market breadth summary"
+              className="grid grid-cols-2 border border-slate-200 bg-white sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="border-r border-b border-slate-200 p-3 sm:border-b-0 dark:border-slate-800">
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Advancing</div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono-num text-xl font-medium">
+                    {breadth.up}
+                  </span>
+                  <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
+                    {filteredContracts.length
+                      ? `${Math.round((breadth.up / filteredContracts.length) * 100)}%`
+                      : '0%'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-b border-slate-200 p-3 sm:border-r sm:border-b-0 dark:border-slate-800">
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Declining</div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono-num text-xl font-semibold text-rose-700 dark:text-rose-400">
+                    {breadth.down}
+                  </span>
+                  <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
+                    {filteredContracts.length
+                      ? `${Math.round((breadth.down / filteredContracts.length) * 100)}%`
+                      : '0%'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-r border-slate-200 p-3 dark:border-slate-800">
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Unchanged</div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono-num text-xl font-semibold text-slate-800 dark:text-slate-200">
+                    {breadth.flat}
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Flat</span>
+                </div>
+              </div>
+
+              <div className="p-3">
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Average Move</div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span
+                    className={`font-mono-num text-xl font-semibold ${
+                      breadth.avg > 0
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : breadth.avg < 0
+                          ? 'text-rose-700 dark:text-rose-400'
+                          : 'text-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    {formatChange(breadth.avg)}
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {activeCategory === 'All' ? 'All classes' : activeCategory}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <FuturesMapCanvas
+                contracts={filteredContracts}
+                layout={layout}
+                selectedSymbol={selectedSymbol}
+                onSelectContract={(c) => setSelectedSymbol(c.symbol)}
+              />
 
             {/* Diverging Color Scale Legend */}
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
@@ -360,6 +361,7 @@ export default function App() {
                   aria-hidden="true"
                 />
               </div>
+            </div>
             </div>
           </div>
 
