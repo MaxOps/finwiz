@@ -38,7 +38,7 @@ export default function App() {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
     } catch {
-      // Ignore storage failures
+      // Ignore storage failures 
     }
   };
 
