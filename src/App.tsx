@@ -176,30 +176,6 @@ export default function App() {
             FinWIZ
           </a>
 
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex dark:text-slate-400"
-          >
-            <a
-              href="#market-map"
-              className="transition-colors hover:text-slate-950 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 dark:hover:text-white"
-            >
-              Market Map
-            </a>
-            <a
-              href="#asset-classes"
-              className="transition-colors hover:text-slate-950 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 dark:hover:text-white"
-            >
-              Asset Classes
-            </a>
-            <a
-              href="#contracts-table"
-              className="transition-colors hover:text-slate-950 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 dark:hover:text-white"
-            >
-              Contracts Ledger
-            </a>
-          </nav>
-
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
