@@ -179,15 +179,12 @@ export default function App() {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => void loadLiveQuotes()}
-              disabled={isRefreshing}
-              className="inline-flex h-9 items-center gap-2 bg-slate-900 px-3.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60 whitespace-nowrap shrink-0 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-slate-200"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              {isRefreshing ? 'Refreshing' : 'Refresh Quotes'}
+              {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
 
             <button
@@ -202,11 +199,16 @@ export default function App() {
 
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex h-9 w-9 items-center justify-center border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              onClick={() => void loadLiveQuotes()}
+              disabled={isRefreshing}
+              title={isRefreshing ? 'Refreshing quotes…' : 'Refresh quotes'}
+              aria-label={isRefreshing ? 'Refreshing quotes' : 'Refresh quotes'}
+              className="inline-flex h-9 w-9 items-center justify-center bg-slate-900 text-white transition-colors hover:bg-slate-800 disabled:opacity-60 shrink-0 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-slate-200"
             >
-              {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+              <RefreshCw
+                className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
             </button>
           </div>
         </div>
