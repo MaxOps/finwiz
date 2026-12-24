@@ -243,7 +243,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
           width={size.width}
           height={size.height}
           viewBox={`0 0 ${size.width} ${size.height}`}
-          className="block w-full select-none"
+          className="block w-full overflow-visible select-none"
           role="img"
           aria-label="Futures treemap sized by relative weight and colored by daily performance"
         >
@@ -259,21 +259,34 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
             </text>
           ))}
 
-          {treemapLayout.leaves().map((leaf) => {
+          {treemapLayout
+            .leaves()
+            .sort((a, b) => {
+              const aSel = a.data.contract?.symbol === selectedSymbol ? 1 : 0;
+              const bSel = b.data.contract?.symbol === selectedSymbol ? 1 : 0;
+              return aSel - bSel;
+            })
+            .map((leaf) => {
             const contract = leaf.data.contract;
             if (!contract) return null;
             const w = Math.max(0, leaf.x1 - leaf.x0);
             const h = Math.max(0, leaf.y1 - leaf.y0);
             const isSelected = selectedSymbol === contract.symbol;
+            const tileColor = HEATMAP_COLOR_SCALE(contract.change);
+            const brightGlow = d3.rgb(d3.interpolateRgb(tileColor, '#ffffff')(0.25));
+            const glowOuter = `rgba(${brightGlow.r}, ${brightGlow.g}, ${brightGlow.b}, 0.55)`;
+            const glowInner = `rgba(${brightGlow.r}, ${brightGlow.g}, ${brightGlow.b}, 0.35)`;
 
             const name = contract.name;
             const label = name.length > 13 && w < 96 ? contract.symbol : name;
             const pct = formatChange(contract.change);
             const chars = Math.max(label.length, pct.length * 0.9);
             const fs = Math.min((w - 10) / (chars * 0.62), h * 0.3, 30);
+            const pctFs = Math.max(9.5, fs * 0.64);
             const showLabel = fs >= 8.5 && w >= 28 && h >= 20;
-            const labelY = 6 + fs * 0.85;
-            const showPct = showLabel && h > labelY + fs * 1.15;
+            const padY = h < 34 ? 3 : 6;
+            const padX = h < 34 ? 5 : 6;
+            const showPct = showLabel && h >= padY * 2 + fs * 1.15 + pctFs * 1.15;
 
             return (
               <g
@@ -295,45 +308,49 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                 onFocus={(e) => handleMoveTooltip(contract, e)}
                 onBlur={() => setTooltip(null)}
               >
-                <rect
-                  width={w}
-                  height={h}
-                  rx={3}
-                  fill={HEATMAP_COLOR_SCALE(contract.change)}
-                  strokeWidth={0}
-                  className={`transition-all duration-150 hover:brightness-110 ${
-                    isSelected ? 'opacity-100 drop-shadow-[0_0_3px_rgba(0,0,0,0.5)]' : 'opacity-80 hover:opacity-100'
-                  }`}
-                />
+                <g
+                  style={
+                    isSelected
+                      ? {filter: `drop-shadow(0 0 8px ${glowOuter}) drop-shadow(0 0 3px ${glowInner})`}
+                      : undefined
+                  }
+                >
+                  <rect
+                    width={w}
+                    height={h}
+                    rx={3}
+                    fill={tileColor}
+                    strokeWidth={0}
+                    className={`transition-all duration-150 hover:brightness-110 ${
+                      isSelected ? 'opacity-100' : 'opacity-80 hover:opacity-100'
+                    }`}
+                  />
+                </g>
                 {showLabel && (
-                  <text
-                    x={6}
-                    y={labelY}
-                    fill="#ffffff"
-                    fontWeight={600}
-                    style={{
-                      fontSize: `${fs}px`,
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {label}
-                  </text>
-                )}
-                {showPct && (
-                  <text
-                    x={6}
-                    y={labelY + fs * 0.95}
-                    fill="#ffffff"
-                    className="tabular-nums"
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: `${Math.max(9.5, fs * 0.64)}px`,
-                      fontWeight: 500,
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {pct}
-                  </text>
+                  <foreignObject width={w} height={h} style={{pointerEvents: 'none'}}>
+                    <div
+                      className="flex h-full w-full flex-col justify-between overflow-hidden"
+                      style={{padding: `${padY}px ${padX}px`, pointerEvents: 'none'}}
+                    >
+                      <span
+                        className="truncate font-semibold leading-[1.15] text-white"
+                        style={{fontSize: `${fs}px`}}
+                      >
+                        {label}
+                      </span>
+                      {showPct && (
+                        <span
+                          className="truncate font-medium leading-[1.15] text-white tabular-nums"
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: `${pctFs}px`,
+                          }}
+                        >
+                          {pct}
+                        </span>
+                      )}
+                    </div>
+                  </foreignObject>
                 )}
               </g>
             );

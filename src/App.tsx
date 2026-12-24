@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun} from 'lucide-react';
+import {ChevronDown, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun} from 'lucide-react';
 import * as d3 from 'd3';
 import {CategorySidebar} from './components/CategorySidebar';
 import {ContractsTable} from './components/ContractsTable';
@@ -319,74 +319,8 @@ export default function App() {
           </div>
         </section>
 
-        {/* Interactive Controls Toolbar */}
-        <section className="mb-4 grid grid-cols-1 items-center gap-3 lg:grid-cols-12 lg:gap-5">
-          {/* Segmented Layout Switcher & Reset */}
-          <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-9">
-            <div
-              role="group"
-              aria-label="Visualization layout"
-              className="inline-flex h-[38px] items-center border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
-            >
-              {(
-                [
-                  {id: 'treemap', label: 'Treemap'},
-                  {id: 'pack', label: 'Circle Pack'},
-                  {id: 'dendrogram', label: 'Dendrogram'},
-                ] as const
-              ).map((opt) => {
-                const active = layout === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setLayout(opt.id)}
-                    className={`inline-flex h-full items-center px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-                        : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
-              <button
-                type="button"
-                onClick={handleResetAll}
-                className="inline-flex h-[38px] items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset
-              </button>
-            )}
-          </div>
-
-          {/* Search Field aligned to Contract Inspector (col-span-3) */}
-          <div className="lg:col-span-3">
-            <div className="relative w-full">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search contract or symbol…"
-                aria-label="Search futures contracts"
-                className="h-[38px] w-full border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-400"
-              />
-            </div>
-          </div>
-        </section>
-
         {/* Main 12-Column Map + Inspector Grid */}
-        <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           <div className="lg:col-span-9">
             <FuturesMapCanvas
               contracts={filteredContracts}
@@ -410,13 +344,54 @@ export default function App() {
                 </div>
                 <span className="font-mono-num">−3.0% to +3.0%</span>
               </div>
-              <span className="font-mono-num">
-                Tile area sized by relative notional open interest
-              </span>
+              <div className="relative inline-flex items-center">
+                <select
+                  value={layout}
+                  onChange={(e) => setLayout(e.target.value as MapLayoutMode)}
+                  aria-label="Visualization layout"
+                  className="h-8 cursor-pointer appearance-none border border-slate-200 bg-white pr-7 pl-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:border-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:border-slate-400"
+                >
+                  <option value="treemap">Treemap</option>
+                  <option value="pack">Circle Pack</option>
+                  <option value="dendrogram">Dendrogram</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
-          <div id="asset-classes" className="lg:col-span-3">
+          <div id="asset-classes" className="flex flex-col gap-5 lg:col-span-3">
+            <div className="flex items-center gap-2">
+              <div className="relative w-full">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search contract or symbol…"
+                  aria-label="Search futures contracts"
+                  className="h-[38px] w-full border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-400"
+                />
+              </div>
+
+              {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
+                <button
+                  type="button"
+                  onClick={handleResetAll}
+                  className="inline-flex h-[38px] items-center gap-1.5 border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset
+                </button>
+              )}
+            </div>
+
             <CategorySidebar
               categories={categorySummaries}
               activeCategory={activeCategory}
