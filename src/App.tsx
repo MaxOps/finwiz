@@ -262,7 +262,7 @@ export default function App() {
             <div className="border-r border-b border-slate-200 p-4 sm:border-b-0 dark:border-slate-800">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Advancing</div>
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono-num text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
+                <span className="font-mono-num text-2xl font-medium">
                   {breadth.up}
                 </span>
                 <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">

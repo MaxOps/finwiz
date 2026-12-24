@@ -224,7 +224,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
         className="flex min-h-[380px] items-center justify-center border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900"
       >
         <div>
-          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">No matching contracts</p>
+          <p className="text-sm font-regular text-slate-900 dark:text-slate-100">No matching contracts</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Adjust your search query or clear the active asset class filter.
           </p>
@@ -318,7 +318,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                   <rect
                     width={w}
                     height={h}
-                    rx={3}
+                    rx={0}
                     fill={tileColor}
                     strokeWidth={0}
                     className={`transition-all duration-150 hover:brightness-110 ${
@@ -333,17 +333,18 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                       style={{padding: `${padY}px ${padX}px`, pointerEvents: 'none'}}
                     >
                       <span
-                        className="truncate font-semibold leading-[1.15] text-white"
+                        className="truncate font-regular leading-[1.15] text-white"
                         style={{fontSize: `${fs}px`}}
                       >
                         {label}
                       </span>
                       {showPct && (
                         <span
-                          className="truncate font-medium leading-[1.15] text-white tabular-nums"
+                          className="truncate font-regular leading-[1.15] text-white tabular-nums"
                           style={{
                             fontFamily: 'var(--font-mono)',
                             fontSize: `${pctFs}px`,
+                            opacity: 0.6,
                           }}
                         >
                           {pct}
@@ -506,7 +507,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                             textAnchor="middle"
                             dy={screenRadius > 30 ? '-0.15em' : '0.35em'}
                             fill="#ffffff"
-                            fontWeight={600}
+                            fontWeight={400}
                             style={{
                               fontSize: `${Math.min(14 / packTransform.k, Math.max(9 / packTransform.k, node.r / 3.2))}px`,
                               pointerEvents: 'none',
@@ -526,7 +527,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
                                 fontFamily: 'var(--font-mono)',
                                 fontSize: `${Math.min(11 / packTransform.k, Math.max(8 / packTransform.k, node.r / 4))}px`,
                                 pointerEvents: 'none',
-                                textShadow: '0 1px 2px rgba(0,0,0,0.45)',
+                                opacity: 0.8,
                               }}
                             >
                               {formatChange(contract.change)}
