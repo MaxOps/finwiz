@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ChevronDown, ChevronRight, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun} from 'lucide-react';
+import {ArrowUpRight, ChevronDown, ChevronRight, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun, X} from 'lucide-react';
 import * as d3 from 'd3';
 import {CategorySidebar} from './components/CategorySidebar';
 import {ContractsTable} from './components/ContractsTable';
@@ -19,6 +19,7 @@ export default function App() {
   const [contracts, setContracts] = useState<FuturesContract[]>(() => flattenFutures());
   const [layout, setLayout] = useState<MapLayoutMode>('treemap');
   const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [directionFilter, setDirectionFilter] = useState<'all' | 'advancing' | 'declining' | 'unchanged'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>('ES');
 
@@ -118,6 +119,7 @@ export default function App() {
 
   const handleResetFilters = () => {
     setActiveCategory('All');
+    setDirectionFilter('all');
     setSearchQuery('');
   };
 
@@ -127,7 +129,11 @@ export default function App() {
     void loadLiveQuotes();
   };
 
-  const filteredContracts = useMemo(() => {
+  const toggleDirectionFilter = (next: 'advancing' | 'declining' | 'unchanged') => {
+    setDirectionFilter((prev) => (prev === next ? 'all' : next));
+  };
+
+  const baseFilteredContracts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return contracts.filter((c) => {
       const matchesCat = activeCategory === 'All' || c.category === activeCategory;
@@ -141,14 +147,27 @@ export default function App() {
     });
   }, [contracts, activeCategory, searchQuery]);
 
+  const filteredContracts = useMemo(() => {
+    if (directionFilter === 'advancing') {
+      return baseFilteredContracts.filter((c) => c.change > 0);
+    }
+    if (directionFilter === 'declining') {
+      return baseFilteredContracts.filter((c) => c.change < 0);
+    }
+    if (directionFilter === 'unchanged') {
+      return baseFilteredContracts.filter((c) => c.change === 0);
+    }
+    return baseFilteredContracts;
+  }, [baseFilteredContracts, directionFilter]);
+
   const breadth = useMemo(() => {
-    const up = filteredContracts.filter((c) => c.change > 0).length;
-    const down = filteredContracts.filter((c) => c.change < 0).length;
-    const flat = filteredContracts.length - up - down;
-    const avg = filteredContracts.length ? (d3.mean(filteredContracts, (c) => c.change) ?? 0) : 0;
+    const up = baseFilteredContracts.filter((c) => c.change > 0).length;
+    const down = baseFilteredContracts.filter((c) => c.change < 0).length;
+    const flat = baseFilteredContracts.length - up - down;
+    const avg = baseFilteredContracts.length ? (d3.mean(baseFilteredContracts, (c) => c.change) ?? 0) : 0;
     const totalWeight = d3.sum(filteredContracts, (c) => c.value);
     return {up, down, flat, avg, totalWeight};
-  }, [filteredContracts]);
+  }, [baseFilteredContracts, filteredContracts]);
 
   const categorySummaries = useMemo(() => {
     const allMean = d3.mean(contracts, (c) => c.change) ?? 0;
@@ -273,35 +292,95 @@ export default function App() {
               aria-label="Market breadth summary"
               className="grid grid-cols-2 border border-slate-200 bg-white sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="border-r border-b border-slate-200 p-3 sm:border-b-0 dark:border-slate-800">
+              <button
+                type="button"
+                aria-pressed={directionFilter === 'advancing'}
+                onClick={() => toggleDirectionFilter('advancing')}
+                className={`group relative cursor-pointer border-r border-b border-slate-200 p-3 text-left transition-colors sm:border-b-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 dark:border-slate-800 ${
+                  directionFilter === 'advancing'
+                    ? 'bg-emerald-50/80 shadow-[inset_0_-1px_0_0_#059669] dark:bg-emerald-950/35 dark:shadow-[inset_0_-1px_0_0_#34d399]'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                }`}
+              >
+                {directionFilter === 'advancing' ? (
+                  <X
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ArrowUpRight
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-300"
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Advancing</div>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span className="font-mono-num text-xl font-medium">
                     {breadth.up}
                   </span>
                   <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
-                    {filteredContracts.length
-                      ? `${Math.round((breadth.up / filteredContracts.length) * 100)}%`
+                    {baseFilteredContracts.length
+                      ? `${Math.round((breadth.up / baseFilteredContracts.length) * 100)}%`
                       : '0%'}
                   </span>
                 </div>
-              </div>
+              </button>
 
-              <div className="border-b border-slate-200 p-3 sm:border-r sm:border-b-0 dark:border-slate-800">
+              <button
+                type="button"
+                aria-pressed={directionFilter === 'declining'}
+                onClick={() => toggleDirectionFilter('declining')}
+                className={`group relative cursor-pointer border-b border-slate-200 p-3 text-left transition-colors sm:border-r sm:border-b-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-600 dark:border-slate-800 ${
+                  directionFilter === 'declining'
+                    ? 'bg-rose-50/80 shadow-[inset_0_-1px_0_0_#e11d48] dark:bg-rose-950/35 dark:shadow-[inset_0_-1px_0_0_#fb7185]'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                }`}
+              >
+                {directionFilter === 'declining' ? (
+                  <X
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-rose-600 dark:text-rose-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ArrowUpRight
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-300"
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Declining</div>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span className="font-mono-num text-xl font-semibold text-rose-700 dark:text-rose-400">
                     {breadth.down}
                   </span>
                   <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
-                    {filteredContracts.length
-                      ? `${Math.round((breadth.down / filteredContracts.length) * 100)}%`
+                    {baseFilteredContracts.length
+                      ? `${Math.round((breadth.down / baseFilteredContracts.length) * 100)}%`
                       : '0%'}
                   </span>
                 </div>
-              </div>
+              </button>
 
-              <div className="border-r border-slate-200 p-3 dark:border-slate-800">
+              <button
+                type="button"
+                aria-pressed={directionFilter === 'unchanged'}
+                onClick={() => toggleDirectionFilter('unchanged')}
+                className={`group relative cursor-pointer border-r border-slate-200 p-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 dark:border-slate-800 ${
+                  directionFilter === 'unchanged'
+                    ? 'bg-slate-100 shadow-[inset_0_-1px_0_0_#475569] dark:bg-slate-800/80 dark:shadow-[inset_0_-1px_0_0_#94a3b8]'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                }`}
+              >
+                {directionFilter === 'unchanged' ? (
+                  <X
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-600 dark:text-slate-300"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ArrowUpRight
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-300"
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Unchanged</div>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span className="font-mono-num text-xl font-semibold text-slate-800 dark:text-slate-200">
@@ -309,7 +388,7 @@ export default function App() {
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">Flat</span>
                 </div>
-              </div>
+              </button>
 
               <div className="p-3">
                 <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Average Move</div>
@@ -339,11 +418,19 @@ export default function App() {
                 selectedSymbol={selectedSymbol}
                 onSelectContract={(c) => setSelectedSymbol(c.symbol)}
                 header={(() => {
-                  const breadcrumbCategory =
-                    activeCategory !== 'All' ? activeCategory : selectedContract?.category ?? null;
-                  const showSelectedContract =
-                    selectedContract !== null &&
-                    (activeCategory === 'All' || selectedContract.category === activeCategory);
+                  const directionLabel =
+                    directionFilter === 'advancing'
+                      ? 'Advancing'
+                      : directionFilter === 'declining'
+                        ? 'Declining'
+                        : directionFilter === 'unchanged'
+                          ? 'Unchanged'
+                          : null;
+
+                  const sortingClassLabel =
+                    activeCategory !== 'All' && directionLabel
+                      ? `${activeCategory} · ${directionLabel}`
+                      : directionLabel ?? (activeCategory !== 'All' ? activeCategory : null);
 
                   return (
                     <nav
@@ -352,45 +439,26 @@ export default function App() {
                     >
                       <button
                         type="button"
-                        onClick={() => setActiveCategory('All')}
-                        aria-current={activeCategory === 'All' && !showSelectedContract ? 'page' : undefined}
+                        onClick={() => {
+                          setActiveCategory('All');
+                          setDirectionFilter('all');
+                        }}
+                        aria-current={!sortingClassLabel ? 'page' : undefined}
                         className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
-                          activeCategory === 'All' && !showSelectedContract
-                            ? 'font-semibold text-slate-900 dark:text-slate-100'
-                            : ''
+                          !sortingClassLabel ? 'font-semibold text-slate-900 dark:text-slate-100' : ''
                         }`}
                       >
                         All Asset Classes
                       </button>
 
-                      {breadcrumbCategory && (
-                        <>
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                          <button
-                            type="button"
-                            onClick={() => setActiveCategory(breadcrumbCategory)}
-                            aria-current={
-                              activeCategory === breadcrumbCategory && !showSelectedContract ? 'page' : undefined
-                            }
-                            className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
-                              activeCategory === breadcrumbCategory && !showSelectedContract
-                                ? 'font-semibold text-slate-900 dark:text-slate-100'
-                                : ''
-                            }`}
-                          >
-                            {breadcrumbCategory}
-                          </button>
-                        </>
-                      )}
-
-                      {showSelectedContract && (
+                      {sortingClassLabel && (
                         <>
                           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                           <span
                             aria-current="page"
                             className="font-semibold text-slate-900 dark:text-slate-100"
                           >
-                            {selectedContract.name}
+                            {sortingClassLabel}
                           </span>
                         </>
                       )}
@@ -451,7 +519,10 @@ export default function App() {
                 />
               </div>
 
-              {(activeCategory !== 'All' || searchQuery !== '' || quoteSource === 'simulated') && (
+              {(activeCategory !== 'All' ||
+                directionFilter !== 'all' ||
+                searchQuery !== '' ||
+                quoteSource === 'simulated') && (
                 <button
                   type="button"
                   onClick={handleResetAll}
