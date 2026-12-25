@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ChevronDown, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun} from 'lucide-react';
 import * as d3 from 'd3';
 import {CategorySidebar} from './components/CategorySidebar';
@@ -30,6 +30,33 @@ export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
   );
+  const [showHeader, setShowHeader] = useState<boolean>(true);
+  const lastScrollYRef = useRef<number>(0);
+
+  useEffect(() => {
+    lastScrollYRef.current = window.scrollY;
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastScrollYRef.current;
+
+      if (currentY <= 16) {
+        setShowHeader(true);
+        lastScrollYRef.current = currentY;
+        return;
+      }
+
+      if (delta > 6 && currentY > 56) {
+        setShowHeader(false);
+        lastScrollYRef.current = currentY;
+      } else if (delta < -6) {
+        setShowHeader(true);
+        lastScrollYRef.current = currentY;
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, {passive: true});
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const toggleTheme = () => {
     const next = !isDark;
@@ -166,8 +193,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#f6f7f9] text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100">
-      {/* Top Navigation Bar (3-zone contract) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
+      {/* Top Navigation Bar (auto-hides on scroll down, reveals on scroll up) */}
+      <header
+        onFocusCapture={() => setShowHeader(true)}
+        className={`sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-transform duration-200 ease-out motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-950/95 ${
+          showHeader ? 'translate-y-0' : '-translate-y-full pointer-events-none'
+        }`}
+      >
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
           <a
             href="#market-map"
