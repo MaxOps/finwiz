@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ArrowUpRight, ChevronDown, ChevronRight, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun, X} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, ChevronDown, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun, X} from 'lucide-react';
 import * as d3 from 'd3';
 import {CategorySidebar} from './components/CategorySidebar';
 import {ContractsTable} from './components/ContractsTable';
@@ -130,7 +130,14 @@ export default function App() {
   };
 
   const toggleDirectionFilter = (next: 'advancing' | 'declining' | 'unchanged') => {
-    setDirectionFilter((prev) => (prev === next ? 'all' : next));
+    if (directionFilter === next) {
+      setDirectionFilter('all');
+      return;
+    }
+    setActiveCategory('All');
+    setSearchQuery('');
+    setSelectedSymbol(null);
+    setDirectionFilter(next);
   };
 
   const baseFilteredContracts = useMemo(() => {
@@ -418,6 +425,12 @@ export default function App() {
                 selectedSymbol={selectedSymbol}
                 onSelectContract={(c) => setSelectedSymbol(c.symbol)}
                 header={(() => {
+                  const visibleSelectedContract =
+                    selectedContract &&
+                    filteredContracts.some((c) => c.symbol === selectedContract.symbol)
+                      ? selectedContract
+                      : null;
+
                   const directionLabel =
                     directionFilter === 'advancing'
                       ? 'Advancing'
@@ -427,42 +440,102 @@ export default function App() {
                           ? 'Unchanged'
                           : null;
 
-                  const sortingClassLabel =
-                    activeCategory !== 'All' && directionLabel
+                  const assetClass =
+                    activeCategory !== 'All' ? activeCategory : visibleSelectedContract?.category ?? null;
+
+                  const groupLabel = directionLabel
+                    ? activeCategory !== 'All'
                       ? `${activeCategory} · ${directionLabel}`
-                      : directionLabel ?? (activeCategory !== 'All' ? activeCategory : null);
+                      : directionLabel
+                    : assetClass;
+
+                  const isFilteredView = activeCategory !== 'All' || directionFilter !== 'all';
+                  const stepUpToDirectionGroup =
+                    directionFilter !== 'all' && Boolean(visibleSelectedContract) && Boolean(groupLabel);
+                  const backLabel = stepUpToDirectionGroup
+                    ? `Back to ${groupLabel}`
+                    : 'Back to All';
+                  const handleBackOneLevel = () => {
+                    if (stepUpToDirectionGroup) {
+                      setSelectedSymbol(null);
+                      return;
+                    }
+                    setActiveCategory('All');
+                    setDirectionFilter('all');
+                  };
 
                   return (
-                    <nav
-                      aria-label="Map breadcrumb"
-                      className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveCategory('All');
-                          setDirectionFilter('all');
-                        }}
-                        aria-current={!sortingClassLabel ? 'page' : undefined}
-                        className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
-                          !sortingClassLabel ? 'font-semibold text-slate-900 dark:text-slate-100' : ''
-                        }`}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <nav
+                        aria-label="Map breadcrumb"
+                        className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
                       >
-                        All Asset Classes
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveCategory('All');
+                            setDirectionFilter('all');
+                          }}
+                          aria-current={!groupLabel && !visibleSelectedContract ? 'page' : undefined}
+                          className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
+                            !groupLabel && !visibleSelectedContract
+                              ? 'font-semibold text-slate-900 dark:text-slate-100'
+                              : ''
+                          }`}
+                        >
+                          All Assets
+                        </button>
 
-                      {sortingClassLabel && (
-                        <>
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                          <span
-                            aria-current="page"
-                            className="font-semibold text-slate-900 dark:text-slate-100"
-                          >
-                            {sortingClassLabel}
-                          </span>
-                        </>
+                        {groupLabel && (
+                          <>
+                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                              /
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!directionLabel && assetClass) {
+                                  setActiveCategory(assetClass);
+                                }
+                              }}
+                              aria-current={!visibleSelectedContract ? 'page' : undefined}
+                              className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
+                                !visibleSelectedContract
+                                  ? 'font-semibold text-slate-900 dark:text-slate-100'
+                                  : ''
+                              }`}
+                            >
+                              {groupLabel}
+                            </button>
+                          </>
+                        )}
+
+                        {visibleSelectedContract && (
+                          <>
+                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                              /
+                            </span>
+                            <span
+                              aria-current="page"
+                              className="font-semibold text-slate-900 dark:text-slate-100"
+                            >
+                              {visibleSelectedContract.name}
+                            </span>
+                          </>
+                        )}
+                      </nav>
+
+                      {isFilteredView && (
+                        <button
+                          type="button"
+                          onClick={handleBackOneLevel}
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-medium text-slate-600 transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 whitespace-nowrap dark:text-slate-400 dark:hover:text-white"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                          {backLabel}
+                        </button>
                       )}
-                    </nav>
+                    </div>
                   );
                 })()}
               />
