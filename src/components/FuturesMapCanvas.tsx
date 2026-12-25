@@ -10,6 +10,7 @@ interface FuturesMapCanvasProps {
   layout: MapLayoutMode;
   selectedSymbol: string | null;
   onSelectContract: (contract: FuturesContract) => void;
+  header?: React.ReactNode;
 }
 
 interface HierarchyNodeData {
@@ -33,6 +34,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
   layout,
   selectedSymbol,
   onSelectContract,
+  header,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const packSvgRef = useRef<SVGSVGElement | null>(null);
@@ -221,13 +223,20 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
     return (
       <div
         ref={containerRef}
-        className="flex min-h-[380px] items-center justify-center border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900"
+        className="flex min-h-[380px] flex-col border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
       >
-        <div>
-          <p className="text-sm font-regular text-slate-900 dark:text-slate-100">No matching contracts</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Adjust your search query or clear the active asset class filter.
-          </p>
+        {header && (
+          <div className="border-b border-slate-100 px-1.5 pt-1 pb-2 dark:border-slate-800">
+            {header}
+          </div>
+        )}
+        <div className="flex flex-1 items-center justify-center p-8 text-center">
+          <div>
+            <p className="text-sm font-regular text-slate-900 dark:text-slate-100">No matching contracts</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Adjust your search query or clear the active asset class filter.
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -238,6 +247,11 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
       ref={containerRef}
       className="relative w-full overflow-hidden border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
     >
+      {header && (
+        <div className="mb-1 border-b border-slate-100 px-1.5 pt-1 pb-2 dark:border-slate-800">
+          {header}
+        </div>
+      )}
       {layout === 'treemap' && treemapLayout && (
         <svg
           width={size.width}

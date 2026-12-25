@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ChevronDown, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun} from 'lucide-react';
+import {ChevronDown, ChevronRight, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun} from 'lucide-react';
 import * as d3 from 'd3';
 import {CategorySidebar} from './components/CategorySidebar';
 import {ContractsTable} from './components/ContractsTable';
@@ -338,6 +338,65 @@ export default function App() {
                 layout={layout}
                 selectedSymbol={selectedSymbol}
                 onSelectContract={(c) => setSelectedSymbol(c.symbol)}
+                header={(() => {
+                  const breadcrumbCategory =
+                    activeCategory !== 'All' ? activeCategory : selectedContract?.category ?? null;
+                  const showSelectedContract =
+                    selectedContract !== null &&
+                    (activeCategory === 'All' || selectedContract.category === activeCategory);
+
+                  return (
+                    <nav
+                      aria-label="Map breadcrumb"
+                      className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setActiveCategory('All')}
+                        aria-current={activeCategory === 'All' && !showSelectedContract ? 'page' : undefined}
+                        className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
+                          activeCategory === 'All' && !showSelectedContract
+                            ? 'font-semibold text-slate-900 dark:text-slate-100'
+                            : ''
+                        }`}
+                      >
+                        All Asset Classes
+                      </button>
+
+                      {breadcrumbCategory && (
+                        <>
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onClick={() => setActiveCategory(breadcrumbCategory)}
+                            aria-current={
+                              activeCategory === breadcrumbCategory && !showSelectedContract ? 'page' : undefined
+                            }
+                            className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
+                              activeCategory === breadcrumbCategory && !showSelectedContract
+                                ? 'font-semibold text-slate-900 dark:text-slate-100'
+                                : ''
+                            }`}
+                          >
+                            {breadcrumbCategory}
+                          </button>
+                        </>
+                      )}
+
+                      {showSelectedContract && (
+                        <>
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                          <span
+                            aria-current="page"
+                            className="font-semibold text-slate-900 dark:text-slate-100"
+                          >
+                            {selectedContract.name}
+                          </span>
+                        </>
+                      )}
+                    </nav>
+                  );
+                })()}
               />
 
             {/* Diverging Color Scale Legend */}
