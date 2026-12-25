@@ -15,11 +15,19 @@ import {fetchAllFuturesQuotes} from './services/yahooQuotes';
 const THEME_STORAGE_KEY = 'finwiz.theme.v1';
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
 
+type DirectionFilter = 'all' | 'advancing' | 'declining' | 'unchanged';
+
+const DIRECTION_LABELS: Record<Exclude<DirectionFilter, 'all'>, string> = {
+  advancing: 'Advancing',
+  declining: 'Declining',
+  unchanged: 'Unchanged',
+};
+
 export default function App() {
   const [contracts, setContracts] = useState<FuturesContract[]>(() => flattenFutures());
   const [layout, setLayout] = useState<MapLayoutMode>('treemap');
   const [activeCategory, setActiveCategory] = useState<string>('All');
-  const [directionFilter, setDirectionFilter] = useState<'all' | 'advancing' | 'declining' | 'unchanged'>('all');
+  const [directionFilter, setDirectionFilter] = useState<DirectionFilter>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>('ES');
 
@@ -117,9 +125,13 @@ export default function App() {
     setLastUpdatedAt(Date.now());
   };
 
-  const handleResetFilters = () => {
+  const handleBackToAll = () => {
     setActiveCategory('All');
     setDirectionFilter('all');
+  };
+
+  const handleResetFilters = () => {
+    handleBackToAll();
     setSearchQuery('');
   };
 
@@ -129,7 +141,7 @@ export default function App() {
     void loadLiveQuotes();
   };
 
-  const toggleDirectionFilter = (next: 'advancing' | 'declining' | 'unchanged') => {
+  const toggleDirectionFilter = (next: Exclude<DirectionFilter, 'all'>) => {
     if (directionFilter === next) {
       setDirectionFilter('all');
       return;
@@ -200,6 +212,20 @@ export default function App() {
     if (!selectedSymbol) return null;
     return contracts.find((c) => c.symbol === selectedSymbol) ?? null;
   }, [contracts, selectedSymbol]);
+
+  const visibleSelectedContract =
+    selectedContract && filteredContracts.some((c) => c.symbol === selectedContract.symbol)
+      ? selectedContract
+      : null;
+  const directionLabel = directionFilter === 'all' ? null : DIRECTION_LABELS[directionFilter];
+  const breadcrumbAssetClass =
+    activeCategory !== 'All' ? activeCategory : visibleSelectedContract?.category ?? null;
+  const breadcrumbGroupLabel = directionLabel
+    ? activeCategory !== 'All'
+      ? `${activeCategory} · ${directionLabel}`
+      : directionLabel
+    : breadcrumbAssetClass;
+  const isFilteredView = activeCategory !== 'All' || directionFilter !== 'all';
 
   const statusLine = useMemo(() => {
     if (quoteSource === 'loading') return 'Connecting to Yahoo Finance quotes…';
@@ -424,120 +450,76 @@ export default function App() {
                 layout={layout}
                 selectedSymbol={selectedSymbol}
                 onSelectContract={(c) => setSelectedSymbol(c.symbol)}
-                header={(() => {
-                  const visibleSelectedContract =
-                    selectedContract &&
-                    filteredContracts.some((c) => c.symbol === selectedContract.symbol)
-                      ? selectedContract
-                      : null;
-
-                  const directionLabel =
-                    directionFilter === 'advancing'
-                      ? 'Advancing'
-                      : directionFilter === 'declining'
-                        ? 'Declining'
-                        : directionFilter === 'unchanged'
-                          ? 'Unchanged'
-                          : null;
-
-                  const assetClass =
-                    activeCategory !== 'All' ? activeCategory : visibleSelectedContract?.category ?? null;
-
-                  const groupLabel = directionLabel
-                    ? activeCategory !== 'All'
-                      ? `${activeCategory} · ${directionLabel}`
-                      : directionLabel
-                    : assetClass;
-
-                  const isFilteredView = activeCategory !== 'All' || directionFilter !== 'all';
-                  const stepUpToDirectionGroup =
-                    directionFilter !== 'all' && Boolean(visibleSelectedContract) && Boolean(groupLabel);
-                  const backLabel = stepUpToDirectionGroup
-                    ? `Back to ${groupLabel}`
-                    : 'Back to All';
-                  const handleBackOneLevel = () => {
-                    if (stepUpToDirectionGroup) {
-                      setSelectedSymbol(null);
-                      return;
-                    }
-                    setActiveCategory('All');
-                    setDirectionFilter('all');
-                  };
-
-                  return (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <nav
-                        aria-label="Map breadcrumb"
-                        className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
+                header={
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <nav
+                      aria-label="Map breadcrumb"
+                      className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
+                    >
+                      <button
+                        type="button"
+                        onClick={handleBackToAll}
+                        aria-current={!breadcrumbGroupLabel && !visibleSelectedContract ? 'page' : undefined}
+                        className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
+                          !breadcrumbGroupLabel && !visibleSelectedContract
+                            ? 'font-semibold text-slate-900 dark:text-slate-100'
+                            : ''
+                        }`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveCategory('All');
-                            setDirectionFilter('all');
-                          }}
-                          aria-current={!groupLabel && !visibleSelectedContract ? 'page' : undefined}
-                          className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
-                            !groupLabel && !visibleSelectedContract
-                              ? 'font-semibold text-slate-900 dark:text-slate-100'
-                              : ''
-                          }`}
-                        >
-                          All Assets
-                        </button>
+                        All Assets
+                      </button>
 
-                        {groupLabel && (
-                          <>
-                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                              /
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!directionLabel && assetClass) {
-                                  setActiveCategory(assetClass);
-                                }
-                              }}
-                              aria-current={!visibleSelectedContract ? 'page' : undefined}
-                              className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
-                                !visibleSelectedContract
-                                  ? 'font-semibold text-slate-900 dark:text-slate-100'
-                                  : ''
-                              }`}
-                            >
-                              {groupLabel}
-                            </button>
-                          </>
-                        )}
-
-                        {visibleSelectedContract && (
-                          <>
-                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                              /
-                            </span>
-                            <span
-                              aria-current="page"
-                              className="font-semibold text-slate-900 dark:text-slate-100"
-                            >
-                              {visibleSelectedContract.name}
-                            </span>
-                          </>
-                        )}
-                      </nav>
-
-                      {isFilteredView && (
-                        <button
-                          type="button"
-                          onClick={handleBackOneLevel}
-                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-medium text-slate-600 transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 whitespace-nowrap dark:text-slate-400 dark:hover:text-white"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                          {backLabel}
-                        </button>
+                      {breadcrumbGroupLabel && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                            /
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!directionLabel && breadcrumbAssetClass) {
+                                setActiveCategory(breadcrumbAssetClass);
+                              }
+                            }}
+                            aria-current={!visibleSelectedContract ? 'page' : undefined}
+                            className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
+                              !visibleSelectedContract
+                                ? 'font-semibold text-slate-900 dark:text-slate-100'
+                                : ''
+                            }`}
+                          >
+                            {breadcrumbGroupLabel}
+                          </button>
+                        </>
                       )}
-                    </div>
-                  );
-                })()}
+
+                      {visibleSelectedContract && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                            /
+                          </span>
+                          <span
+                            aria-current="page"
+                            className="font-semibold text-slate-900 dark:text-slate-100"
+                          >
+                            {visibleSelectedContract.name}
+                          </span>
+                        </>
+                      )}
+                    </nav>
+
+                    {isFilteredView && (
+                      <button
+                        type="button"
+                        onClick={handleBackToAll}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-medium text-slate-600 transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 whitespace-nowrap dark:text-slate-400 dark:hover:text-white"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        Back to All
+                      </button>
+                    )}
+                  </div>
+                }
               />
 
             {/* Diverging Color Scale Legend */}
