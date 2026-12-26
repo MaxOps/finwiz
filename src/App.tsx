@@ -10,7 +10,7 @@ import {
   INITIAL_FUTURES_CATEGORIES,
   type FuturesContract,
 } from './data/futures';
-import {fetchAllFuturesQuotes} from './services/yahooQuotes';
+import {fetchAllFuturesQuotes, type QuotePeriod} from './services/yahooQuotes';
 
 const THEME_STORAGE_KEY = 'finwiz.theme.v1';
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
@@ -35,6 +35,7 @@ export default function App() {
   const [quoteSource, setQuoteSource] = useState<'loading' | 'live' | 'fallback' | 'simulated'>('loading');
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [failedCount, setFailedCount] = useState<number>(0);
+  const [activePeriod, setActivePeriod] = useState<QuotePeriod>('1d');
 
   const [isDark, setIsDark] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
@@ -82,18 +83,26 @@ export default function App() {
     setIsRefreshing(true);
     try {
       const base = flattenFutures();
-      const res = await fetchAllFuturesQuotes(base);
-      if (res.successCount > 0) {
+      const [resDay, resWeek, resMonth] = await Promise.all([
+        fetchAllFuturesQuotes(base, '1d'),
+        fetchAllFuturesQuotes(base, '1w'),
+        fetchAllFuturesQuotes(base, '1m'),
+      ]);
+      if (resDay.successCount > 0) {
         setContracts((prev) =>
           prev.map((item) => ({
             ...item,
             change:
-              res.changes[item.symbol] !== undefined ? res.changes[item.symbol] : item.change,
-            price: res.prices[item.symbol] !== undefined ? res.prices[item.symbol] : item.price,
+              resDay.changes[item.symbol] !== undefined ? resDay.changes[item.symbol] : item.change,
+            weekChange:
+              resWeek.changes[item.symbol] !== undefined ? resWeek.changes[item.symbol] : item.weekChange,
+            monthChange:
+              resMonth.changes[item.symbol] !== undefined ? resMonth.changes[item.symbol] : item.monthChange,
+            price: resDay.prices[item.symbol] !== undefined ? resDay.prices[item.symbol] : item.price,
           })),
         );
-        setLastUpdatedAt(res.asOf ?? Date.now());
-        setFailedCount(res.failedSymbols.length);
+        setLastUpdatedAt(resDay.asOf ?? Date.now());
+        setFailedCount(resDay.failedSymbols.length);
         setQuoteSource('live');
       } else {
         setQuoteSource('fallback');
@@ -179,6 +188,21 @@ export default function App() {
     return baseFilteredContracts;
   }, [baseFilteredContracts, directionFilter]);
 
+  // Remap `change` to the active period so the map and table always read from `.change`
+  const periodContracts = useMemo(
+    () =>
+      filteredContracts.map((c) => ({
+        ...c,
+        change:
+          activePeriod === '1w' && c.weekChange !== undefined
+            ? c.weekChange
+            : activePeriod === '1m' && c.monthChange !== undefined
+              ? c.monthChange
+              : c.change,
+      })),
+    [filteredContracts, activePeriod],
+  );
+
   const breadth = useMemo(() => {
     const up = baseFilteredContracts.filter((c) => c.change > 0).length;
     const down = baseFilteredContracts.filter((c) => c.change < 0).length;
@@ -227,6 +251,12 @@ export default function App() {
     : breadcrumbAssetClass;
   const isFilteredView = activeCategory !== 'All' || directionFilter !== 'all';
 
+  const PERIOD_LABEL: Record<QuotePeriod, string> = {
+    '1d': '1-Day',
+    '1w': '1-Week',
+    '1m': '1-Month',
+  };
+
   const statusLine = useMemo(() => {
     if (quoteSource === 'loading') return 'Connecting to Yahoo Finance quotes…';
     if (quoteSource === 'simulated') {
@@ -240,8 +270,8 @@ export default function App() {
     const stamp = lastUpdatedAt ? new Date(lastUpdatedAt).toLocaleTimeString() : '';
     const partial =
       failedCount > 0 ? ` · ${failedCount} symbols on reference values` : '';
-    return `Yahoo Finance daily change · updated ${stamp}${partial}`;
-  }, [quoteSource, lastUpdatedAt, failedCount]);
+    return `Yahoo Finance ${PERIOD_LABEL[activePeriod].toLowerCase()} change · updated ${stamp}${partial}`;
+  }, [quoteSource, lastUpdatedAt, failedCount, activePeriod]);
 
   return (
     <div className="min-h-screen bg-[#f6f7f9] text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100">
@@ -446,7 +476,7 @@ export default function App() {
 
             <div>
               <FuturesMapCanvas
-                contracts={filteredContracts}
+                contracts={periodContracts}
                 layout={layout}
                 selectedSymbol={selectedSymbol}
                 onSelectContract={(c) => setSelectedSymbol(c.symbol)}
@@ -509,7 +539,23 @@ export default function App() {
                       )}
                     </nav>
 
-
+                    <div className="flex items-center gap-1 rounded-md border border-slate-200 bg-white p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-900">
+                      {(['1d', '1w', '1m'] as QuotePeriod[]).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          aria-pressed={activePeriod === p}
+                          onClick={() => setActivePeriod(p)}
+                          className={`rounded px-2.5 py-1 transition-colors ${
+                            activePeriod === p
+                              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                              : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                          }`}
+                        >
+                          {p === '1d' ? '1D' : p === '1w' ? '1W' : '1M'}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 }
               />
@@ -517,7 +563,7 @@ export default function App() {
             {/* Diverging Color Scale Legend */}
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-slate-700 dark:text-slate-300">1-Day Change</span>
+                <span className="font-medium text-slate-700 dark:text-slate-300">{PERIOD_LABEL[activePeriod]} Change</span>
                 <div className="flex items-center gap-0.5" aria-hidden="true">
                   <span className="h-2.5 w-5 bg-[#8c1d18]" />
                   <span className="h-2.5 w-5 bg-[#b92b27]" />
@@ -594,7 +640,7 @@ export default function App() {
         {/* Full-Width Searchable & Sortable Contracts Table */}
         <div className="mt-8">
           <ContractsTable
-            contracts={filteredContracts}
+            contracts={periodContracts}
             selectedSymbol={selectedSymbol}
             onSelectContract={(c) => setSelectedSymbol(c.symbol)}
             onResetFilters={handleResetFilters}

@@ -7,6 +7,8 @@ export interface FuturesContract {
   category: string;
   value: number;
   change: number;
+  weekChange?: number;
+  monthChange?: number;
   price?: number;
 }
 
