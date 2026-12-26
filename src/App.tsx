@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ArrowLeft, ArrowUpRight, ChevronDown, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun, X} from 'lucide-react';
+import {ArrowUpRight, ChevronDown, Moon, RefreshCw, RotateCcw, Search, Shuffle, Sun, X} from 'lucide-react';
 import * as d3 from 'd3';
 import {CategorySidebar} from './components/CategorySidebar';
 import {ContractsTable} from './components/ContractsTable';
@@ -460,13 +460,14 @@ export default function App() {
                         type="button"
                         onClick={handleBackToAll}
                         aria-current={!breadcrumbGroupLabel && !visibleSelectedContract ? 'page' : undefined}
-                        className={`transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
+                        className={`inline-flex items-center gap-1 transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 dark:hover:text-white ${
                           !breadcrumbGroupLabel && !visibleSelectedContract
                             ? 'font-semibold text-slate-900 dark:text-slate-100'
                             : ''
                         }`}
                       >
-                        All Assets
+                        {isFilteredView && <span aria-hidden="true">←</span>}
+                        {isFilteredView ? 'Back to All Assets' : 'All Assets'}
                       </button>
 
                       {breadcrumbGroupLabel && (
@@ -508,16 +509,7 @@ export default function App() {
                       )}
                     </nav>
 
-                    {isFilteredView && (
-                      <button
-                        type="button"
-                        onClick={handleBackToAll}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-medium text-slate-600 transition-colors hover:text-slate-950 hover:underline hover:underline-offset-2 whitespace-nowrap dark:text-slate-400 dark:hover:text-white"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                        Back to All
-                      </button>
-                    )}
+
                   </div>
                 }
               />
