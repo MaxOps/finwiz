@@ -223,7 +223,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
     return (
       <div
         ref={containerRef}
-        className="flex min-h-[380px] flex-col border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
+        className="flex min-h-[380px] flex-col bg-white p-2 dark:bg-slate-900"
       >
         {header && (
           <div className="border-b border-slate-100 px-1.5 pt-1 pb-2 dark:border-slate-800">
@@ -245,7 +245,7 @@ export const FuturesMapCanvas: React.FC<FuturesMapCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full overflow-hidden border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
+      className="relative w-full overflow-hidden bg-white p-2 dark:bg-slate-900"
     >
       {header && (
         <div className="mb-1 border-b border-slate-100 px-1.5 pt-1 pb-2 dark:border-slate-800">

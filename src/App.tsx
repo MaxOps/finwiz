@@ -353,7 +353,7 @@ export default function App() {
             {/* 4-Column Market Breadth Strip */}
             <div
               aria-label="Market breadth summary"
-              className="grid grid-cols-2 border border-slate-200 bg-white sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
+              className="grid grid-cols-2 bg-white sm:grid-cols-4 dark:bg-slate-900"
             >
               <button
                 type="button"
@@ -372,7 +372,7 @@ export default function App() {
                   />
                 ) : (
                   <ArrowUpRight
-                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-300"
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300"
                     aria-hidden="true"
                   />
                 )}
@@ -406,7 +406,7 @@ export default function App() {
                   />
                 ) : (
                   <ArrowUpRight
-                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-300"
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300"
                     aria-hidden="true"
                   />
                 )}
@@ -440,7 +440,7 @@ export default function App() {
                   />
                 ) : (
                   <ArrowUpRight
-                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-300"
+                    className="absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300"
                     aria-hidden="true"
                   />
                 )}
@@ -548,7 +548,7 @@ export default function App() {
                           onClick={() => setActivePeriod(p)}
                           className={`rounded px-2.5 py-1 transition-colors ${
                             activePeriod === p
-                              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                              ? 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100'
                               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                           }`}
                         >

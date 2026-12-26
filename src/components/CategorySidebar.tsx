@@ -31,7 +31,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
   return (
     <aside className="flex flex-col gap-5">
       {/* Contract Inspector */}
-      <section className="border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="bg-white p-4 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-slate-800">
           <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
             Contract Inspector
@@ -103,7 +103,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
       </section>
 
       {/* Asset Class Filter List */}
-      <section className="border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="bg-white p-4 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-slate-800">
           <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
             Asset Classes
