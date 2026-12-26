@@ -539,16 +539,16 @@ export default function App() {
                       )}
                     </nav>
 
-                    <div className="flex items-center gap-1 rounded-md border border-slate-200 bg-white p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center gap-1 border border-slate-200 bg-white p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-900">
                       {(['1d', '1w', '1m'] as QuotePeriod[]).map((p) => (
                         <button
                           key={p}
                           type="button"
                           aria-pressed={activePeriod === p}
                           onClick={() => setActivePeriod(p)}
-                          className={`rounded px-2.5 py-1 transition-colors ${
+                          className={`px-2.5 py-1 transition-colors ${
                             activePeriod === p
-                              ? 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100'
+                              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
                               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                           }`}
                         >
